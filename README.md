@@ -1,87 +1,72 @@
-# 🩸 End-to-End Blood Cell Analysis & AI Diagnostic Assistant
+# End-to-End Blood Cell Analysis & AI Report Assistant
 
-![Python](https://img.shields.io/badge/Python-3.8%2B-blue)
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
 ![YOLOv8](https://img.shields.io/badge/YOLOv8-Object_Detection-yellow)
 ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
 ![Groq](https://img.shields.io/badge/Groq-LLaMA_3.1-orange)
 
-An end-to-end computer vision and generative AI pipeline for automated blood cell detection, classification, and medical report generation. 
+A Streamlit app that finds white blood cells (WBCs) in a microscope image, classifies each one,
+and drafts a short written summary with an LLM.
 
-This project was built to assist medical professionals by automating the tedious process of counting and classifying white blood cells (WBCs) and providing an instant, AI-generated diagnostic summary based on the results.
+> Educational project. It is not a medical device and must not be used for diagnosis.
 
-## 🎥 Live Demo
+![Detected cells on validation images](docs/results/val_batch0_pred.jpg)
 
-**[🌐 Click here to view the live Streamlit App Demo!](https://your-app-name.streamlit.app/)**
-*(Note to developer: Put your real Streamlit Cloud link in the line above if you deploy it!)*
-
-**App Preview:**
-*(Replace the line below with a screenshot or GIF of your app!)*
-`![App Demo](screenshot.png)`
-
-## 🧠 System Architecture
-
-The project uses a 3-step architecture combining Computer Vision and a Large Language Model (LLM).
+## How it works
 
 ```mermaid
-graph TD;
-    A[Doctor Uploads Blood Image] -->|Input| B[Streamlit Dashboard];
-    
-    subgraph Computer Vision Pipeline
-    B --> C{YOLOv8 Detection Model};
-    C -->|Detects WBCs| D[Crop Cells];
-    D --> E{PyTorch ResNet18 Model};
-    E -->|Classifies Cell Type| F[Cell Counts];
-    end
-    
-    subgraph Generative AI Pipeline
-    F --> G[Groq API / LLaMA 3.1];
-    G -->|Generates Insight| H[Professional Medical Report];
-    end
-    
-    H -->|Output| B;
+graph LR
+    A[Blood image] --> B[YOLOv8s: find WBCs]
+    B --> C[Crop each cell]
+    C --> D[ResNet18: classify cell type]
+    D --> E[Cell counts]
+    E --> F[LLaMA 3.1 on Groq: draft summary]
 ```
 
-1.  **Input:** User uploads a microscopic blood sample image via the UI.
-2.  **Detection (YOLOv8):** The image passes through the detection model to locate all White Blood Cells.
-3.  **Cropping & Classification (ResNet18):** Each detected cell is cropped and passed to the classifier to determine its specific cell type (Neutrophil, Eosinophil, Monocyte, and Lymphocyte).
-4.  **Generative AI Diagnostics (Groq):** The aggregated cell counts are sent to the LLaMA model to generate a professional medical summary.
-5.  **Output:** The user is presented with the annotated image, statistical charts, and the AI report.
+The four cell types are eosinophil, lymphocyte, monocyte and neutrophil.
 
-## 🚀 Key Features
+## Detection results
 
-*   **🔍 Object Detection:** Custom-trained **YOLOv8** model to accurately detect and draw bounding boxes around WBCs.
-*   **🧪 Image Classification:** **ResNet18** Convolutional Neural Network (CNN) built with PyTorch.
-*   **🤖 Smart Reports:** Integrates the **Groq API** (running LLaMA 3.1 8B) to instantly read the cell counts and generate context-aware medical notes.
-*   **📊 Interactive Dashboard:** A premium, responsive UI built with **Streamlit**, featuring custom CSS styling and data visualization.
+YOLOv8s, one class (WBC), validation split, best epoch (129):
 
-## 🛠️ Tech Stack
+| Precision | Recall | mAP@50 | mAP@50-95 |
+|---|---|---|---|
+| 0.889 | 0.740 | 0.880 | 0.532 |
 
-*   **Computer Vision:** YOLOv8, PyTorch, Torchvision, OpenCV, PIL
-*   **Generative AI:** Groq API (LLaMA-3.1)
-*   **Frontend / UI:** Streamlit, Custom CSS
-*   **Environment / Security:** Python-dotenv
+At this point the model misses about one cell in four, so recall is the main thing to improve.
+Curves and per-epoch scores are in [`docs/results`](docs/results).
 
-## ⚙️ Installation & Setup
+## Run it
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/MrMazen101/An-End-to-End-AI-Medical-Assistant-for-Blood-Cell-Analysis-
-   cd blood-analysis/code
-   ```
+```bash
+git clone https://github.com/MrMazen101/An-End-to-End-AI-Medical-Assistant-for-Blood-Cell-Analysis-.git
+cd An-End-to-End-AI-Medical-Assistant-for-Blood-Cell-Analysis-/blood-analysis/code
+pip install -r requirements.txt
+streamlit run app.py
+```
 
-2. **Install dependencies:**
-   ```bash
-   pip install torch torchvision ultralytics streamlit groq python-dotenv pillow
-   ```
+### Model weights
 
-3. **Set up Environment Variables:**
-   Create an `app.env` file inside the `groq/` directory and add your Groq API key:
-   ```env
-   groq_api=gsk_YOUR_API_KEY_HERE
-   ```
+The trained weights are not stored in this repository. Train the models with the scripts below, then copy them to:
 
-4. **Run the Application:**
-   ```bash
-   streamlit run app.py
-   ```
+- `blood-analysis/code/weights/wbc_detector_yolov8s.pt`
+- `blood-analysis/code/weights/wbc_classifier_resnet18.pth`
+
+To keep them somewhere else, set `WBC_DETECTION_MODEL` and `WBC_CLASSIFIER_MODEL`.
+
+### Groq API key
+
+The written summary needs a [Groq](https://console.groq.com) key. Set `GROQ_API_KEY`, or create
+`blood-analysis/code/groq/app.env` containing `groq_api=YOUR_KEY`. Git ignores that file.
+
+## Training
+
+The images are not included. In `blood-analysis/code`:
+
+| Step | Script |
+|---|---|
+| Check that images and labels match | `check_dataset.py` |
+| Split into train and validation sets | `split_dataset.py` |
+| Train the detector | `object_detection/train.py` |
+| Train the classifier | `classification/train.py` |

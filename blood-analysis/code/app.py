@@ -14,12 +14,18 @@ from ultralytics import YOLO
 from groq import Groq
 from dotenv import dotenv_values
 import os
+from pathlib import Path
 
 # ============================================================
-#  Settings - update these paths to match your project folders
+#  Settings - override with environment variables if needed
 # ============================================================
-DETECTION_MODEL_PATH = r"C:\Users\asus\OneDrive\Documents\GitHub\An-End-to-End-AI-Medical-Assistant-for-Blood-Cell-Analysis-\blood-analysis\code\object_detection\runs\detect\runs\wbc_detect_v2\weights\best.pt"
-CLASSIFICATION_MODEL_PATH = r"C:\Users\asus\OneDrive\Documents\GitHub\An-End-to-End-AI-Medical-Assistant-for-Blood-Cell-Analysis-\blood-analysis\code\classification\wbc_classifier_resnet18.pth"
+BASE_DIR = Path(__file__).resolve().parent
+DETECTION_MODEL_PATH = os.getenv(
+    "WBC_DETECTION_MODEL", str(BASE_DIR / "weights" / "wbc_detector_yolov8s.pt")
+)
+CLASSIFICATION_MODEL_PATH = os.getenv(
+    "WBC_CLASSIFIER_MODEL", str(BASE_DIR / "weights" / "wbc_classifier_resnet18.pth")
+)
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -65,6 +71,8 @@ st.markdown("""
 @st.cache_resource
 def load_detection_model():
     try:
+        if not Path(DETECTION_MODEL_PATH).is_file():
+            raise FileNotFoundError(f"{DETECTION_MODEL_PATH} (see 'Model weights' in the README)")
         model = YOLO(DETECTION_MODEL_PATH)
         return model
     except Exception as e:
@@ -314,12 +322,11 @@ with tab3:
                     with st.spinner("AI is writing the report..."):
                         try:
                             # Load env and get key safely
-                            env_path = os.path.join(os.path.dirname(__file__), "groq", "app.env")
-                            env_values = dotenv_values(env_path)
-                            my_key = env_values.get('groq_api')
+                            env_values = dotenv_values(BASE_DIR / "groq" / "app.env")
+                            my_key = os.getenv("GROQ_API_KEY") or env_values.get("groq_api")
                             
                             if not my_key:
-                                st.error("⚠️ API Key not found in groq/app.env. Please make sure it is named 'groq_api'.")
+                                st.error("⚠️ API key not found. Set GROQ_API_KEY, or add groq_api to groq/app.env.")
                             else:
                                 client = Groq(api_key=my_key)
                                 
@@ -353,3 +360,4 @@ with tab3:
 # ============================================================
 st.markdown("---")
 st.caption("Blood Cell Analysis Dashboard | Built with YOLOv8 + PyTorch ResNet18")
+st.caption("Educational project. Not a medical device and not for clinical use.")

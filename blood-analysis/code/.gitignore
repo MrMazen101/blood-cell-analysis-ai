@@ -16,3 +16,8 @@ classification/images/
 # Junk files
 .DS_Store
 __pycache__/
+
+# Training output
+runs/
+weights/
+mlruns/

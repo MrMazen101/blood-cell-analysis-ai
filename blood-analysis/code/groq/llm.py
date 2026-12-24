@@ -1,9 +1,11 @@
 from groq import Groq
+from pathlib import Path
+
 from dotenv import dotenv_values
 
 # 1. Get your API key safely (your code!)
-env_values = dotenv_values("./app.env")
-my_key = env_values['api_key']
+env_values = dotenv_values(Path(__file__).with_name("app.env"))
+my_key = env_values['groq_api']
 
 # 2. Start Groq with your key
 client = Groq(api_key=my_key)
@@ -22,7 +24,7 @@ chat_completion = client.chat.completions.create(
             "content": instructions,
         }
     ],
-    model="llama3-8b-8192", 
+    model="llama-3.1-8b-instant", 
 )
 
 # 6. Print the answer!
