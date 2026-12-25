@@ -40,8 +40,8 @@ Curves and per-epoch scores are in [`docs/results`](docs/results).
 ## Run it
 
 ```bash
-git clone https://github.com/MrMazen101/An-End-to-End-AI-Medical-Assistant-for-Blood-Cell-Analysis-.git
-cd An-End-to-End-AI-Medical-Assistant-for-Blood-Cell-Analysis-/blood-analysis/code
+git clone https://github.com/MrMazen101/blood-cell-analysis-ai.git
+cd blood-cell-analysis-ai/blood-analysis/code
 pip install -r requirements.txt
 streamlit run app.py
 ```
